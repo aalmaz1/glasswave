@@ -26,6 +26,16 @@ android {
         versionName = flutter.versionName
     }
 
+    configurations.all {
+        resolutionStrategy {
+            eachDependency {
+                if (requested.group == "androidx.core") {
+                    useVersion("1.13.1")
+                }
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

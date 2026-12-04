@@ -47,7 +47,6 @@ Future<void> openEditorOverlay(
 
 class EditorScreen extends ConsumerStatefulWidget {
   final Note? note;
-
   final bool asNewNote;
 
   const EditorScreen({super.key, this.note, this.asNewNote = false});
@@ -58,11 +57,10 @@ class EditorScreen extends ConsumerStatefulWidget {
 
 class _EditorScreenState extends ConsumerState<EditorScreen> {
   late TextEditingController _titleController;
-  late TextEditingController _bodyController;
+  late MarkdownTextEditingController _bodyController;
   final FocusNode _bodyFocus = FocusNode();
 
   static final _whitespaceRegex = RegExp(r'\s+');
-  static final _leadingSpaceRegex = RegExp(r'^\s*');
   static final _numListStartRegex = RegExp(r'^\d+\. ');
 
   String _baselineTitle = '';
@@ -294,25 +292,34 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     if (lineEnd == -1) lineEnd = text.length;
 
     final line = text.substring(startIdx, lineEnd);
-    final trimmed = line.trimLeft();
+    const allPrefixes = ['# ', '## ', '### ', '- ', '1. ', '[ ] ', '[x] ', '> '];
 
-    if (trimmed.startsWith(prefix)) {
-      final newLine = line.replaceFirst(prefix, '');
-      final newText = text.replaceRange(startIdx, lineEnd, newLine);
-      _bodyController.value = TextEditingValue(
-        text: newText,
-        selection: TextSelection.collapsed(
-            offset: (currentPos - prefix.length).clamp(startIdx, startIdx + newLine.length)),
-      );
-    } else {
-      final newLine = line.replaceFirst(_leadingSpaceRegex, prefix);
-      final newText = text.replaceRange(startIdx, lineEnd, newLine);
-      _bodyController.value = TextEditingValue(
-        text: newText,
-        selection: TextSelection.collapsed(
-            offset: (currentPos + prefix.length).clamp(startIdx, startIdx + newLine.length)),
-      );
+    String cleanLine = line;
+    String? matchedPrefix;
+    for (final p in allPrefixes) {
+      if (cleanLine.trimLeft().startsWith(p)) {
+        matchedPrefix = p;
+        final leadingSpaces = cleanLine.substring(0, cleanLine.indexOf(p));
+        cleanLine = leadingSpaces + cleanLine.trimLeft().substring(p.length);
+        break;
+      }
     }
+
+    String newLine;
+    if (matchedPrefix == prefix) {
+      newLine = cleanLine;
+    } else {
+      final leadingSpaces = line.substring(0, line.length - line.trimLeft().length);
+      newLine = leadingSpaces + prefix + cleanLine.trimLeft();
+    }
+
+    final newText = text.replaceRange(startIdx, lineEnd, newLine);
+    final offsetDelta = newLine.length - line.length;
+    _bodyController.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(
+          offset: (currentPos + offsetDelta).clamp(startIdx, startIdx + newLine.length)),
+    );
     _bodyFocus.requestFocus();
   }
 
@@ -345,6 +352,63 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     final lineEnd = text.indexOf('\n', caret);
     final end = lineEnd == -1 ? text.length : lineEnd;
     return text.substring(start, end).trimLeft();
+  }
+
+  Widget _buildToolbar() {
+    final line = _currentLine();
+    bool startsWith(String s) => line.startsWith(s);
+
+    final isBold = _hasFormat('**', '**');
+    final isItalic = _hasFormat('_', '_');
+    final isStrike = _hasFormat('~~', '~~');
+    final isUnderline = _hasFormat('__', '__');
+
+    return Focus(
+      canRequestFocus: false,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _FmtBtn('H1', () => _toggleLinePrefix('# '), active: startsWith('# ')),
+                _FmtBtn('H2', () => _toggleLinePrefix('## '), active: startsWith('## ')),
+                const _FmtSep(),
+                _FmtBtn('B', () => _toggleFormat('**', '**'), active: isBold),
+                _FmtBtn('I', () => _toggleFormat('_', '_'), active: isItalic),
+                _FmtBtn('S', () => _toggleFormat('~~', '~~'), active: isStrike),
+                _FmtBtn('U', () => _toggleFormat('__', '__'), active: isUnderline),
+                const _FmtSep(),
+                _FmtBtn('•', () => _toggleLinePrefix('- '), active: startsWith('- ')),
+                _FmtBtn('1.', () => _toggleLinePrefix('1. '), active: _numListStartRegex.hasMatch(line)),
+                _FmtBtn('☐', () => _toggleLinePrefix('[ ] '), active: startsWith('[ ] ') || startsWith('[x] ')),
+                _FmtBtn('❝', () => _toggleLinePrefix('> '), active: startsWith('> ')),
+                _FmtBtn('</>', () => _toggleFormat('```\n', '\n```'), active: _hasFormat('```\n', '\n```')),
+                _FmtBtn('―', () {
+                  final text = _bodyController.text;
+                  final needsNl = text.isNotEmpty && !text.endsWith('\n') ? '\n' : '';
+                  _bodyController.text = '$text$needsNl\n---\n';
+                  _bodyController.selection =
+                      TextSelection.collapsed(offset: _bodyController.text.length);
+                  _bodyFocus.requestFocus();
+                }),
+                const _FmtSep(),
+                _FmtBtn('↶', _undo, active: false, disabled: _undoStack.isEmpty),
+                _FmtBtn('↷', _redo, active: false, disabled: _redoStack.isEmpty),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -449,186 +513,113 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                                   Text(
                                     tr('editor_new').toUpperCase(),
                                     style: const TextStyle(
-                                      fontSize: 10.6,
-                                      fontWeight: FontWeight.w500,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1.2,
                                       color: G.textMuted,
-                                      letterSpacing: 0.84,
                                     ),
-                                  )
-                                else
-                                  const SizedBox.shrink(),
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(LucideIcons.cloudCheck, size: 14, color: G.textMuted),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      tr('saved'),
-                                      style: const TextStyle(
-                                        fontSize: 11.5,
-                                        color: G.textMuted,
-                                        fontWeight: FontWeight.w400,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+                            child: TextField(
+                              controller: _titleController,
+                              style: TextStyle(
+                                color: G.textPrimary,
+                                fontSize: isMobile ? 20 : 22,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.02 * 22,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: tr('editor_title'),
+                                hintStyle: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.35),
+                                ),
+                                border: InputBorder.none,
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.06),
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(LucideIcons.clock, size: 10, color: G.textMuted),
+                                const SizedBox(width: 8),
+                                Text(
+                                  today,
+                                  style: const TextStyle(fontSize: 10.9, color: G.textMuted),
+                                ),
+                                const SizedBox(width: 8),
+                                const Opacity(
+                                  opacity: 0.5,
+                                  child: Text('·', style: TextStyle(fontSize: 10.9, color: G.textMuted)),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(LucideIcons.hash, size: 10, color: G.textMuted),
+                                const SizedBox(width: 8),
+                                Text(
+                                  plural('editor_words_count', _wordCount),
+                                  style: const TextStyle(fontSize: 10.9, color: G.textMuted),
                                 ),
                               ],
                             ),
                           ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-                          child: TextField(
-                            controller: _titleController,
-                            autofocus: true,
-                            style: TextStyle(
-                              color: G.textPrimary,
-                              fontWeight: FontWeight.w300,
-                              fontSize: isMobile ? 24 : 28,
-                              letterSpacing: -0.7,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: tr('editor_title'),
-                              hintStyle: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.24),
-                              ),
-                              border: InputBorder.none,
-                              isDense: true,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(24, 6, 24, 12),
-                          decoration: BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                color: Colors.white.withValues(alpha: 0.06),
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(LucideIcons.clock, size: 10, color: G.textMuted),
-                              const SizedBox(width: 8),
-                              Text(
-                                today,
-                                style: const TextStyle(fontSize: 10.9, color: G.textMuted),
-                              ),
-                              const SizedBox(width: 8),
-                              const Opacity(
-                                opacity: 0.5,
-                                child:
-                                    Text('·', style: TextStyle(fontSize: 10.9, color: G.textMuted)),
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(LucideIcons.hash, size: 10, color: G.textMuted),
-                              const SizedBox(width: 8),
-                              Text(
-                                plural('editor_words_count', _wordCount),
-                                style: const TextStyle(fontSize: 10.9, color: G.textMuted),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-                            child: Column(
-                              children: [
-                                _buildToolbar(),
-                                const SizedBox(height: 8),
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(2, 4, 2, 40),
-                                    child: TextField(
-                                      controller: _bodyController,
-                                      focusNode: _bodyFocus,
-                                      maxLines: null,
-                                      minLines: null,
-                                      expands: true,
-                                      textAlignVertical: TextAlignVertical.top,
-                                      keyboardType: TextInputType.multiline,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 16,
-                                        height: 1.75,
-                                        color: Colors.white.withValues(alpha: 0.82),
-                                      ),
-                                      decoration: InputDecoration(
-                                        hintText: tr('editor_body'),
-                                        hintStyle: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.30),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                              child: Column(
+                                children: [
+                                  _buildToolbar(),
+                                  const SizedBox(height: 8),
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(2, 4, 2, 40),
+                                      child: TextField(
+                                        controller: _bodyController,
+                                        focusNode: _bodyFocus,
+                                        maxLines: null,
+                                        minLines: null,
+                                        expands: true,
+                                        textAlignVertical: TextAlignVertical.top,
+                                        keyboardType: TextInputType.multiline,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 16,
+                                          height: 1.75,
+                                          color: Colors.white.withValues(alpha: 0.82),
                                         ),
-                                        border: InputBorder.none,
-                                        isDense: true,
+                                        decoration: InputDecoration(
+                                          hintText: tr('editor_body'),
+                                          hintStyle: TextStyle(
+                                            color: Colors.white.withValues(alpha: 0.30),
+                                          ),
+                                          border: InputBorder.none,
+                                          isDense: true,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    ),
-  );
-  }
-
-  Widget _buildToolbar() {
-    final line = _currentLine();
-    bool startsWith(String s) => line.startsWith(s);
-
-    final isBold = _hasFormat('**', '**');
-    final isItalic = _hasFormat('_', '_');
-    final isStrike = _hasFormat('~~', '~~');
-    final isUnderline = _hasFormat('__', '__');
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-        ),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _FmtBtn('H1', () => _toggleLinePrefix('# '), active: startsWith('# ')),
-              _FmtBtn('H2', () => _toggleLinePrefix('## '), active: startsWith('## ')),
-              const _FmtSep(),
-              _FmtBtn('B', () => _toggleFormat('**', '**'), active: isBold),
-              _FmtBtn('I', () => _toggleFormat('_', '_'), active: isItalic),
-              _FmtBtn('S', () => _toggleFormat('~~', '~~'), active: isStrike),
-              _FmtBtn('U', () => _toggleFormat('__', '__'), active: isUnderline),
-              const _FmtSep(),
-              _FmtBtn('•', () => _toggleLinePrefix('- '), active: startsWith('- ')),
-              _FmtBtn('1.', () => _toggleLinePrefix('1. '), active: _numListStartRegex.hasMatch(line)),
-              _FmtBtn('☐', () => _toggleLinePrefix('[ ] '), active: startsWith('[ ] ') || startsWith('[x] ')),
-              _FmtBtn('❝', () => _toggleLinePrefix('> '), active: startsWith('> ')),
-              _FmtBtn('</>', () => _toggleFormat('```\n', '\n```'), active: _hasFormat('```\n', '\n```')),
-              _FmtBtn('―', () {
-                final text = _bodyController.text;
-                final needsNl = text.isNotEmpty && !text.endsWith('\n') ? '\n' : '';
-                _bodyController.text = '$text$needsNl\n---\n';
-                _bodyController.selection =
-                    TextSelection.collapsed(offset: _bodyController.text.length);
-                _bodyFocus.requestFocus();
-              }),
-              const _FmtSep(),
-              _FmtBtn('↶', _undo, active: false, disabled: _undoStack.isEmpty),
-              _FmtBtn('↷', _redo, active: false, disabled: _redoStack.isEmpty),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -716,13 +707,12 @@ class MarkdownTextEditingController extends TextEditingController {
   MarkdownTextEditingController({super.text});
 
   static final _markdownPattern = RegExp(
-    r'(?<h1_tag>^[ \t]*#[ \t]+[^\n]+)|'
-    r'(?<h2_tag>^[ \t]*##[ \t]+[^\n]+)|'
-    r'(?<bold>\*\*[^*]+\*\*)|'
-    r'(?<italic>_[^_]+_)|'
-    r'(?<underline>__[^_]+__)|'
-    r'(?<strike>~~[^~]+~~)|'
-    r'(?<code>`[^`]+`)',
+    r'(?<heading>^[ \t]*(?<hash>#{1,2})[ \t]+(?<heading_text>[^\n]+))|'
+    r'(?<bold>\*\*(?<bold_text>[^*]+)\*\*)|'
+    r'(?<italic>_(?<italic_text>[^_]+)_)|'
+    r'(?<underline>__(?<underline_text>[^_]+)__)|'
+    r'(?<strike>~~(?<strike_text>[^~]+)~~)|'
+    r'(?<code>`(?<code_text>[^`]+)`)',
     multiLine: true,
   );
 
@@ -746,69 +736,50 @@ class MarkdownTextEditingController extends TextEditingController {
         ));
       }
 
-      final matchedText = match.group(0)!;
-
       if (match.namedGroup('bold') != null) {
+        final inner = match.namedGroup('bold_text') ?? '';
         children.add(TextSpan(
-          text: matchedText,
-          style: style?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
+          text: inner,
+          style: style?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
         ));
       } else if (match.namedGroup('italic') != null) {
+        final inner = match.namedGroup('italic_text') ?? '';
         children.add(TextSpan(
-          text: matchedText,
-          style: style?.copyWith(
-            fontStyle: FontStyle.italic,
-            color: Colors.white.withValues(alpha: 0.95),
-          ),
+          text: inner,
+          style: style?.copyWith(fontStyle: FontStyle.italic, color: Colors.white.withValues(alpha: 0.95)),
         ));
       } else if (match.namedGroup('underline') != null) {
+        final inner = match.namedGroup('underline_text') ?? '';
         children.add(TextSpan(
-          text: matchedText,
-          style: style?.copyWith(
-            decoration: TextDecoration.underline,
-            decorationColor: Colors.white70,
-          ),
+          text: inner,
+          style: style?.copyWith(decoration: TextDecoration.underline, decorationColor: Colors.white70),
         ));
       } else if (match.namedGroup('strike') != null) {
+        final inner = match.namedGroup('strike_text') ?? '';
         children.add(TextSpan(
-          text: matchedText,
-          style: style?.copyWith(
-            decoration: TextDecoration.lineThrough,
-            color: Colors.white54,
-          ),
+          text: inner,
+          style: style?.copyWith(decoration: TextDecoration.lineThrough, color: Colors.white54),
         ));
       } else if (match.namedGroup('code') != null) {
+        final inner = match.namedGroup('code_text') ?? '';
         children.add(TextSpan(
-          text: matchedText,
-          style: style?.copyWith(
-            fontFamily: 'monospace',
-            backgroundColor: Colors.white10,
-            color: const Color(0xFF80D8FF),
-          ),
+          text: inner,
+          style: style?.copyWith(fontFamily: 'monospace', backgroundColor: Colors.white10, color: const Color(0xFF80D8FF)),
         ));
-      } else if (match.namedGroup('h1_tag') != null) {
+      } else if (match.namedGroup('heading') != null) {
+        final hashes = match.namedGroup('hash') ?? '#';
+        final inner = match.namedGroup('heading_text') ?? '';
+        final isH1 = hashes.length == 1;
         children.add(TextSpan(
-          text: matchedText,
+          text: inner,
           style: style?.copyWith(
-            fontSize: (style?.fontSize ?? 16) * 1.35,
-            fontWeight: FontWeight.bold,
+            fontSize: style.fontSize! * (isH1 ? 1.35 : 1.18),
+            fontWeight: isH1 ? FontWeight.bold : FontWeight.w700,
             color: Colors.white,
-          ),
-        ));
-      } else if (match.namedGroup('h2_tag') != null) {
-        children.add(TextSpan(
-          text: matchedText,
-          style: style?.copyWith(
-            fontSize: (style?.fontSize ?? 16) * 1.18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white.withValues(alpha: 0.95),
           ),
         ));
       } else {
-        children.add(TextSpan(text: matchedText, style: style));
+        children.add(TextSpan(text: match.group(0), style: style));
       }
 
       currentOffset = match.end;
