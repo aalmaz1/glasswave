@@ -5,8 +5,8 @@ on:
     branches:
       - main
     paths:
-      - 'glasswave_flutter_ver/**'
-      - '.github/workflows/flutter-release.yml'
+      - "glasswave_flutter_ver/**"
+      - ".github/workflows/flutter-release.yml"
   workflow_dispatch:
 
 permissions:
@@ -45,7 +45,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.50.0'
+          flutter-version: "3.50.0"
           channel: stable
           cache: true
 
