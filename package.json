@@ -23,7 +23,7 @@
     "desktop:build": "tauri build"
   },
   "dependencies": {
-    "@capacitor/android": "^8.7.1",
+    "@capacitor/android": "^9.2.1",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.7.1",
     "@capacitor/ios": "^8.7.1",
