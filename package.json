@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
-    "@capacitor/app": "^8.1.2",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/core": "^9.2.1",
     "@capacitor/ios": "^9.2.1",
     "@capacitor/local-notifications": "^8.3.2",
