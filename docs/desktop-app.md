@@ -20,7 +20,7 @@ already ship inside the package, a second cache layer would only get stale.
 
 ## Build locally
 
-Node 22+, Rust stable, and the Tauri system dependencies:
+Node 24+, Rust stable, and the Tauri system dependencies:
 
 ```bash
 sudo apt-get install -y \
