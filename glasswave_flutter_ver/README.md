@@ -5,8 +5,11 @@ design reference** — every colour, radius, blur, font size and layout rule her
 ported from it. Nothing in the web app should ever be changed to match this port;
 it is the other way around.
 
-Local-only: notes, accounts (SHA-256 hash) and preferences live in
-`shared_preferences`. No Firebase, no cloud sync.
+Signed-in users sync through **the same Firebase project as the web app**
+(`glasswave-4f5da`): real Firebase Auth, notes in Firestore under the same
+`notes` schema, so notes carry over between the web app and this port.
+`shared_preferences` holds the offline cache and all guest data; guest mode is
+fully on-device.
 
 ```bash
 cd glasswave_flutter_ver
@@ -40,6 +43,10 @@ rows.
 
 Dart SDK `^3.12.2` (see [`pubspec.yaml`](pubspec.yaml)).
 
+Pushes to `main` under `glasswave_flutter_ver/**` build a split-per-ABI release APK
+and publish it as a GitHub Release
+([`.github/workflows/flutter-release.yml`](../.github/workflows/flutter-release.yml)).
+
 ## Layout
 
 ```
@@ -48,7 +55,9 @@ lib/
   models/                 Note, AppUser
   providers/              Riverpod state (auth, notes, theme/language, tab, sort)
   services/
-    persistence_service.dart   shared_preferences storage
+    persistence_service.dart   shared_preferences storage (cache + guest data)
+    firebase_service.dart      Firebase Auth + Firestore sync (web parity)
+    notification_service.dart  local reminder notifications
     welcome_notes.dart         ephemeral intro cards (React `buildWelcomeNotes`)
   screens/                dashboard, editor modal, settings
   theme/
@@ -78,9 +87,12 @@ Known, deliberate differences (platform limits, not styling drift):
 
 - the editor is a Markdown text field with the same toolbar, not a TipTap
   WYSIWYG surface;
-- no cloud sync, so there is no Firestore error/retry UI, no "load more" button
-  and no password-reset link;
-- reminders are stored but not delivered as OS notifications.
+- no password-reset link (registration and logout only, unlike the web app);
+- no "load more" pagination — all notes stream at once instead of the web app's
+  100-note pages;
+- reminders are delivered through `flutter_local_notifications` with exact alarms
+  (falling back to inexact where the OS withholds the permission), rather than the
+  web app's in-tab poller.
 
 ## Translations
 

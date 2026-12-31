@@ -1,6 +1,6 @@
 # GlassWave Android APK (Capacitor)
 
-The APK is the **React + Vite app**, packaged with Capacitor 8.
+The APK is the **React + Vite app**, packaged with Capacitor 9.
 
 Flutter’s native project stays in `glasswave_flutter_ver/android/`. Capacitor lives in `android-capacitor/`.
 
@@ -24,7 +24,7 @@ GitHub Actions receives only the built-in `GITHUB_TOKEN`; no personal token or e
 
 ## Build locally
 
-Requirements: Node.js 22+, JDK 21, Android SDK (compileSdk 36).
+Requirements: Node.js 24+, JDK 21, Android SDK (compileSdk 36).
 
 ```bash
 npm install
