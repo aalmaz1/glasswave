@@ -19,7 +19,8 @@ The manifest lives **only** in `vite.config.ts` — the old static
 
 - **Precache** (`globPatterns`): the app shell — HTML, JS, CSS, icons and
   `sounds/glasswave-notification.mp3`, so a cold offline start works and a
-  reminder still plays its sound. ~2 MB, 21 entries.
+  reminder still plays its sound (roughly 1.6 MB over ~30 entries; the exact
+  numbers are printed by `npm run build`).
 - **Google Fonts**: `StaleWhileRevalidate` for the stylesheet, `CacheFirst`
   (1 year) for the font files.
 - **Firebase**: deliberately not cached by the service worker. Firestore has its
@@ -31,9 +32,10 @@ new deploy is picked up on the next visit without a prompt.
 
 ## Native shell
 
-`registerServiceWorker()` returns early when `Capacitor.isNativePlatform()` is
-true (and in dev builds). Inside the Android/iOS shell the same assets are
-already on the device, so a second cache layer would only add confusion.
+`registerServiceWorker()` returns early inside the Capacitor shell
+(`isNativeApp()`), inside the Tauri desktop shell and in dev builds. There the
+same assets already sit on the device, so a second cache layer would only add
+confusion.
 
 ## Testing it locally
 

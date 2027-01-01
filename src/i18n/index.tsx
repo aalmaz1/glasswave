@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { LANGUAGES, LOADERS, type Language, type Translation } from "./translations";
 import { prefetchOnIdle } from "../prefetch";
 
-export { LANGUAGE_OPTIONS, themeNameByLang } from "./translations";
+export { themeNameByLang } from "./translations";
 export type { Language, Translation } from "./translations";
 
 /**
@@ -37,7 +37,7 @@ export async function loadTranslation(lang: Language): Promise<Translation> {
  * one round trip. Prefetching during idle keeps the switch instant — the user
  * should not be able to tell that translations are now loaded on demand.
  */
-export function prefetchTranslations(current: Language): void {
+function prefetchTranslations(current: Language): void {
   const rest = LANGUAGES.filter((l) => l !== current);
   prefetchOnIdle(() => Promise.all(rest.map(loadTranslation)));
 }

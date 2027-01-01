@@ -1,4 +1,5 @@
-@import "./fonts.css";
+/* Fonts (Inter + Manrope) are loaded via <link> tags in index.html with
+   preconnect hints — a CSS @import here would block the whole stylesheet. */
 @import "./tailwind.css";
 @import "./theme.css";
 

@@ -10,7 +10,7 @@ The desktop app is the **same React build** as the website and the APK —
 src-tauri/              Tauri shell (Rust, ~20 lines of glue)
   tauri.conf.json       window, bundle targets (appimage + deb), version
   capabilities/         window permissions (core:default only)
-  icons/                generated from public/icons/icon-512.png
+  icons/                Linux PNGs, generated from public/icons/icon-512.png
 .github/workflows/appimage_build.yml
 ```
 
@@ -42,6 +42,10 @@ Regenerate icons after changing the source icon:
 ```bash
 npx tauri icon public/icons/icon-512.png -o src-tauri/icons
 ```
+
+Only the PNG set the Linux bundles need is committed. `npx tauri icon` also
+writes the Windows `.ico` and macOS `.icns` — add those back together with the
+matching `bundle.targets` if a Windows or macOS build is ever set up.
 
 ## CI (`.github/workflows/appimage_build.yml`)
 

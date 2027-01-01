@@ -4,7 +4,8 @@
  * Firebase web API keys are public by design — they ship in the client bundle
  * and are restricted by Auth providers, authorized domains, and App Check, not
  * by secrecy. This IS the project's own backend (the same project as
- * `android/app/google-services.json`), not a leftover demo.
+ * `glasswave_flutter_ver/android/app/google-services.json`), not a leftover
+ * demo.
  *
  * `VITE_FIREBASE_*` env vars override these defaults so forks/staging can
  * point at another project. A stale or unrelated config is the usual cause of
@@ -29,7 +30,7 @@ export type FirebaseWebConfig = {
   appId: string;
 };
 
-export type FirebaseEnv = Partial<{
+type FirebaseEnv = Partial<{
   VITE_FIREBASE_API_KEY: string;
   VITE_FIREBASE_AUTH_DOMAIN: string;
   VITE_FIREBASE_PROJECT_ID: string;

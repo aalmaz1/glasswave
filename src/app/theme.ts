@@ -333,20 +333,6 @@ export function buildCSS(): string {
   @keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
   .sheet-in{animation:slideUp 0.28s cubic-bezier(0.32,0.72,0,1) both;}
 
-  @keyframes bellRing{
-    0%,100%{transform:rotate(0);}
-    15%{transform:rotate(14deg);}
-    30%{transform:rotate(-10deg);}
-    45%{transform:rotate(8deg);}
-    60%{transform:rotate(-5deg);}
-    75%{transform:rotate(3deg);}
-  }
-  .bell-active{animation:bellRing 0.7s ease both;}
-
-  .masonry{columns:var(--cols,3);column-gap:16px;}
-  .masonry .card{break-inside:avoid;margin-bottom:16px;display:block;}
-  .masonry .card:hover{transform:translateY(-4px) scale(1.01);}
-
   .scroll-host{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.10) transparent;}
   .scroll-host::-webkit-scrollbar{width:4px;}
   .scroll-host::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.10);border-radius:4px;}
@@ -411,17 +397,6 @@ export function buildCSS(): string {
     color:rgba(255,255,255,0.30);margin:0 0 12px 4px;
     max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
-
-  .fmt-btn{
-    width:34px;height:30px;border-radius:8px;border:none;cursor:pointer;
-    font-family:'Inter',monospace;font-size:0.76rem;font-weight:700;
-    background:transparent;color:rgba(255,255,255,0.30);
-    transition:background 0.15s,color 0.15s;
-    display:flex;align-items:center;justify-content:center;
-    user-select:none;-webkit-user-select:none;
-  }
-  .fmt-btn:hover{background:rgba(255,255,255,0.09);color:rgba(255,255,255,0.90);}
-  .fmt-btn:active{background:rgba(255,255,255,0.14);}
 
   .icon-btn{
     width:36px;height:36px;border-radius:50%;border:none;cursor:pointer;

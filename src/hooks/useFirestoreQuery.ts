@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { DocumentReference, DocumentSnapshot, Query, QuerySnapshot } from "firebase/firestore";
 import { getFirebase } from "../firebase";
 
-export type FirestoreQueryResult<T> = {
+type FirestoreQueryResult<T> = {
   data: T | T[] | null;
   loading: boolean;
   error: Error | null;

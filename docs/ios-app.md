@@ -42,7 +42,8 @@ about never, and it would slow every CI install down.
 
 See [notification-sound.md](./notification-sound.md). Short version: iOS cannot
 play the MP3, so `glasswave_notification.wav` is bundled with the app target and
-`src/notifications.ts` selects it when `Capacitor.getPlatform() === "ios"`.
+`src/notifications.ts` selects it when `getPlatform()` (from `src/capDetect.ts`)
+returns `"ios"`.
 
 ## Not covered yet
 

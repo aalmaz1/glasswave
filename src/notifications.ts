@@ -11,8 +11,6 @@ import { getPlatform, isNativeApp } from "./capDetect";
  * why the previous `Notification.requestPermission()` call was a silent no-op.
  */
 
-export { isNativeApp };
-
 /**
  * Android notification channel for reminders. On Android 8+ the channel (not
  * the individual notification) owns the sound, so we create a dedicated channel

@@ -35,11 +35,8 @@ flutter build appbundle --release
 flutter build apk --release --split-per-abi
 ```
 
-The Android Gradle configuration disables the universal APK as an additional
-safeguard. This changes packaging only, not runtime behavior or UI. Unused
-`flutter_markdown` and `flutter_staggered_grid_view` dependencies were also
-removed; the editor uses its own Markdown field and the dashboard uses native
-rows.
+CI builds the split-per-ABI variants (`--split-per-abi`), so the release assets
+are architecture-specific.
 
 Dart SDK `^3.12.2` (see [`pubspec.yaml`](pubspec.yaml)).
 
