@@ -258,9 +258,3 @@ export function themeNameByLang(themeId: string, t: Translation): string {
   const key = `theme${themeId.charAt(0).toUpperCase()}${themeId.slice(1)}` as keyof Translation;
   return (t[key] as string) || themeId;
 }
-
-export const LANGUAGE_OPTIONS = [
-  { code: "ru" as Language, nativeName: "Русский" },
-  { code: "en" as Language, nativeName: "English" },
-  { code: "ko" as Language, nativeName: "한국어" },
-] as const;

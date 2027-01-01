@@ -1,4 +1,13 @@
+/**
+ * Tailwind is here for its preflight reset and base layer only - the app is
+ * styled with inline styles and the glass classes from src/app/theme.ts, so
+ * not a single Tailwind utility class is used anywhere in src/.
+ *
+ * That is why source(none) is set and there is no @source glob: letting the JIT
+ * scan the sources made it emit ~9 kB (2.2 kB gzip, more than half of the CSS
+ * bundle) of utilities that nothing ever applied - false positives picked up
+ * from values like display: flex and from the .rich-text-* rules in ./index.css.
+ *
+ * Need real utilities later? Add the @source glob back and delete this note.
+ */
 @import "tailwindcss" source(none);
-@source '../**/*.{js,ts,jsx,tsx}';
-
-@import "tw-animate-css";

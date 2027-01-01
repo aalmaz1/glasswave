@@ -1,7 +1,5 @@
 import { isNativeApp } from "./capDetect";
 
-export { isNativeApp };
-
 /** Match the dark glass UI: light status/navigation icons, edge-to-edge insets. */
 export async function initNativeShell() {
   if (!isNativeApp()) return;
