@@ -86,13 +86,9 @@ export interface Translation {
   edit: string;
   archive: string;
   unarchive: string;
-  archiveNote: string;
   delete: string;
-  deleteNote: string;
   restore: string;
   deleteForeverAction: string;
-  reminderAction: string;
-  reminderBadge: string;
   word: string;
   words: string;
   wordsCount: (n: number) => string;
@@ -104,10 +100,9 @@ export interface Translation {
   saving: string;
   saved: string;
   noteSyncError: string;
+  back: string;
   close: string;
-  closeEditor: string;
   newNote: string;
-  editingNote: string;
   todayAt: string;
 
   // Error boundary
@@ -117,10 +112,6 @@ export interface Translation {
 
   // Reminder modal
   reminder: string;
-  setReminder: string;
-  clearReminder: string;
-  reminderScheduled: string;
-  reminderCleared: string;
   reminderToday: string;
   reminderTomorrow: string;
   reminderNextWeek: string;
@@ -139,7 +130,6 @@ export interface Translation {
   sortUpdatedSub: string;
 
   // Auth
-  welcomeBack: string;
   login: string;
   loginBtn: string;
   register: string;
@@ -150,14 +140,10 @@ export interface Translation {
   passwordPlaceholderLogin: string;
   name: string;
   namePlaceholder: string;
-  noAccount: string;
-  haveAccount: string;
-  guestMode: string;
   loading: string;
   authHint: string;
   showPassword: string;
   hidePassword: string;
-  closeModal: string;
   authErrInvalidEmail: string;
   authErrNameShort: string;
   authErrPwShort: string;
@@ -172,7 +158,6 @@ export interface Translation {
   authErrInvalidApiKey: string;
   authErrTooMany: string;
   authErrGeneric: string;
-  authErrLoggedOut: string;
   authErrPasswordRequired: string;
   authErrDeleteBadPw: string;
   authErrReauth: string;
@@ -223,26 +208,8 @@ export interface Translation {
 
   // ── Flutter-only strings (consumed by `npm run i18n:export`) ──────────
   // Kept in the same source of truth so the two apps never drift.
-  settingsSync: string;
-  settingsSyncDesc: string;
-  settingsAuthBtn: string;
-  settingsFont: string;
-  settingsFontSm: string;
-  settingsFontMd: string;
-  settingsFontLg: string;
-  editorPreview: string;
-  editorEditMode: string;
   remindPick: string;
-  remindMondayAt: string;
   authFooter: string;
-  authErrNotFound: string;
-  authErrWrongPw: string;
-  authErrEmailInUse: string;
-  timeHoursAgoSuffix: string;
-  timeDaysAgoSuffix: string;
-  languageNameRu: string;
-  languageNameEn: string;
-  languageNameKo: string;
 }
 
 export const LANGUAGES: Language[] = ["ru", "en", "ko"];

@@ -22,17 +22,14 @@ describe("TRANSLATIONS", () => {
     }
   });
 
-  it("has no empty user-facing strings (except known placeholders)", () => {
-    const allowedEmpty = new Set(["editingNote"]);
+  it("has no empty user-facing strings", () => {
     for (const lang of LANGS) {
       for (const [key, value] of Object.entries(TRANSLATIONS[lang])) {
-        if (allowedEmpty.has(key)) continue;
         expect(
           typeof value !== "string" || value.length > 0,
           `${lang}.${key} should not be empty`
         ).toBe(true);
       }
-      expect(TRANSLATIONS[lang].editingNote).toBe("");
     }
   });
 });

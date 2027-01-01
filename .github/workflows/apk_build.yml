@@ -70,7 +70,7 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
 
-      - name: Build release APK (split per ABI)
+      - name: Build release APK
         working-directory: android-capacitor
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/glasswave-release.keystore
@@ -79,27 +79,26 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon
 
-      # --- ИЗМЕНЕНИЯ НАЧИНАЮТСЯ ЗДЕСЬ ---
-      - name: Prepare APKs for release
+      # Gradle produces one universal APK (no ABI splits are configured), so a
+      # plain copy is enough - the glob stays for safety.
+      - name: Collect APKs for the release
         run: |
-          mkdir -p dist
-          # Копируем все сгенерированные APK-файлы в папку dist
-          cp android-capacitor/app/build/outputs/apk/release/*.apk dist/
-          ls -l dist/ # Для отладки: покажет, какие файлы были скопированы
+          mkdir -p apk-out
+          cp android-capacitor/app/build/outputs/apk/release/*.apk apk-out/
+          ls -l apk-out/
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v7
         with:
           name: GlassWave-${{ env.VERSION_NAME }}-apks
-          path: dist/*.apk
+          path: apk-out/*.apk
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Прикрепляем все APK-файлы из папки dist к релизу
           gh release create "v${VERSION_NAME}" \
-            dist/*.apk \
+            apk-out/*.apk \
             --target "${GITHUB_SHA}" \
             --title "GlassWave v${VERSION_NAME}" \
             --generate-notes \

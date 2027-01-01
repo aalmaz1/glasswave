@@ -15,7 +15,17 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { TRANSLATIONS, type Translation, type Language } from "../src/i18n/translations";
+import ru from "../src/i18n/lang/ru";
+import en from "../src/i18n/lang/en";
+import ko from "../src/i18n/lang/ko";
+import type { Translation, Language } from "../src/i18n/translations";
+
+/**
+ * The web app loads each language chunk on demand (`LOADERS` in
+ * `src/i18n/translations.ts`), so the strings are imported here per language
+ * instead of from one eager table.
+ */
+const TRANSLATIONS: Record<Language, Translation> = { ru, en, ko };
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = resolve(__dirname, "../glasswave_flutter_ver/assets/translations");
@@ -38,23 +48,16 @@ const FLUTTER_KEY_MAP: Record<string, keyof Translation> = {
   editor_new: "newNote",
   editor_save: "save",
   editor_close: "close",
+  back: "back",
+  saved: "saved",
   editor_title: "noteTitlePlaceholder",
   editor_body: "noteContentPlaceholder",
   editor_words: "words",
-  editor_preview: "editorPreview",
-  editor_edit_mode: "editorEditMode",
   editor_no_title: "untitled",
   settings_title: "settings",
   settings_account: "account",
-  settings_sync: "settingsSync",
-  settings_sync_desc: "settingsSyncDesc",
-  settings_auth_btn: "settingsAuthBtn",
   settings_theme: "theme",
   settings_lang: "language",
-  settings_font: "settingsFont",
-  settings_font_sm: "settingsFontSm",
-  settings_font_md: "settingsFontMd",
-  settings_font_lg: "settingsFontLg",
   settings_synced: "synced",
   note_just_now: "timeJustNow",
   note_yesterday: "timeYesterday",
@@ -73,12 +76,11 @@ const FLUTTER_KEY_MAP: Record<string, keyof Translation> = {
   remind_pick: "remindPick",
   remind_delete: "reminderDelete",
   remind_save: "reminderSave",
-  remind_monday_at: "remindMondayAt",
   auth_login: "login",
   auth_register: "register",
-  auth_email: "email",
-  auth_password: "password",
-  auth_name: "name",
+  auth_email: "emailPlaceholder",
+  auth_password: "passwordPlaceholderLogin",
+  auth_name: "namePlaceholder",
   auth_submit_login: "loginBtn",
   auth_submit_register: "registerBtn",
   auth_footer: "authFooter",
@@ -86,22 +88,19 @@ const FLUTTER_KEY_MAP: Record<string, keyof Translation> = {
   auth_error_pw: "authErrPwShort",
   auth_error_name: "authErrNameShort",
   auth_success_reg: "registerOk",
-  auth_err_not_found: "authErrNotFound",
-  auth_err_wrong_pw: "authErrWrongPw",
-  auth_err_email_in_use: "authErrEmailInUse",
   auth_err_invalid_email: "authErrInvalidEmail",
   auth_err_weak_pw: "authErrWeakPw",
   auth_err_generic: "authErrGeneric",
-  language_ru: "languageNameRu",
-  language_en: "languageNameEn",
-  language_ko: "languageNameKo",
   language: "language",
   delete_account: "deleteAccount",
   danger_zone: "danger",
   delete_account_desc: "deleteDescription",
   delete_account_title: "deleteConfirmTitle",
   delete_account_warning: "deleteWarning",
+  delete_account_suffix: "deleteSuffix",
   password: "password",
+  password_confirm: "confirmPassword",
+  password_placeholder: "passwordPlaceholder",
   cancel: "cancel",
   delete_forever: "deleteForever",
   deleting: "deleting",
@@ -150,12 +149,6 @@ const FLUTTER_PLURALS: Record<string, (t: Translation) => Record<string, string>
   }),
 };
 
-/**
- * Keys whose value is intentionally empty for every language. Keeping them in
- * the output preserves easy_localization key coverage for the Flutter app.
- */
-const EMPTY_KEYS = new Set(["editor_edit"]);
-
 type FlutterValue = string | Record<string, string>;
 
 function buildJson(lang: Language): Record<string, FlutterValue> {
@@ -170,9 +163,6 @@ function buildJson(lang: Language): Record<string, FlutterValue> {
   }
   for (const [flutterKey, build] of Object.entries(FLUTTER_PLURALS)) {
     out[flutterKey] = build(t);
-  }
-  for (const key of EMPTY_KEYS) {
-    out[key] = "";
   }
 
   return out;
