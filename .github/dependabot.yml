@@ -1,4 +1,4 @@
-# Dependabot keeps dependencies current across the three ecosystems in this
+# Dependabot keeps dependencies current across the four ecosystems in this
 # repo. Minor/patch updates are grouped into one weekly PR per ecosystem to
 # keep the noise down; major bumps arrive as individual PRs so each can be
 # reviewed (and tested) on its own.
@@ -21,6 +21,21 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Tauri desktop shell (src-tauri/Cargo.toml). The `version = "2"` reqs in
+  # Cargo.toml stay put; Dependabot bumps Cargo.lock (tauri, tauri-build,
+  # wry, tao, …) via `cargo update`. Without this entry the Rust side silently
+  # falls behind the npm @tauri-apps/cli, which the npm entry above covers.
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
     groups:
       minor-and-patch:
         update-types:
